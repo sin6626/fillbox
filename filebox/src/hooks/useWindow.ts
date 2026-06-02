@@ -11,6 +11,10 @@ const DEFAULT_WIDTH = 360;
 const EXPANDED_HEIGHT = 600;
 const COLLAPSED_HEIGHT = 44;
 
+function getWindowState(height: number): WindowState {
+  return height <= 50 ? "collapsed" : "expanded";
+}
+
 export function useWindow() {
   const [state, setState] = useState<WindowState>("expanded");
   const [phase, setPhase] = useState<TransitionPhase>("idle");
@@ -23,9 +27,14 @@ export function useWindow() {
     const unlisten = win.onResized(() => {
       if (lockRef.current) return;
       win.innerSize().then((size) => {
-        const newState = size.height <= 50 ? "collapsed" : "expanded";
-        setResizeSource("resize");
-        setState(newState);
+        const newState = getWindowState(size.height);
+        setState((prevState) => {
+          if (prevState !== newState) {
+            setResizeSource("resize");
+            return newState;
+          }
+          return prevState;
+        });
         // 始终记住宽度，无论展开还是折叠状态
         savedWidthRef.current = size.width;
       });
